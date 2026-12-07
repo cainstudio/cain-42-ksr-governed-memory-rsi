@@ -11,19 +11,29 @@ KSR line: recursive self-improvement over one governed memory across missions.
 Engine source is withheld (FIRME AI CORPORATION IP). Verification is record-level. Seals: [cain-42-verifier-kits](https://github.com/cainstudio/cain-42-verifier-kits).
 
 
-## Audit it in under 60 seconds
+## Audit it yourself
 
 ```bash
 git clone --depth 1 https://github.com/cainstudio/cain-42-ksr-governed-memory-rsi && cd cain-42-ksr-governed-memory-rsi
-pip install cryptography
-python3 verify_all.py            # 60 s: hash every file, check every Merkle root against its OMEGA seal,
-                                 # re-run every fast verifier, then a random sample of slow ones
-CAIN_AUDIT_SEED=my-seed python3 verify_all.py   # you choose the random sample
-python3 verify_all.py --full     # re-run every bundle verifier (slow ones take minutes; see VERIFY_TIMING.json)
-python3 verify_all.py ksr28      # one bundle, full
+python3 -m venv v && v/bin/pip install -r requirements-audit.txt
+v/bin/python verify_all.py --full        # run every bundle's verifier (can take several minutes)
+v/bin/python verify_all.py               # quick: integrity checks; a skipped verifier shows as PARTIAL, not PASS
 ```
 
-`verify_all.py` is ~200 lines of standard-library Python that you can read before running. It never modifies the repo: every verifier runs in a temporary copy. Our own run is in `REFERENCE_RESULTS.json`, so you can compare yours with ours. Failures are printed with their published explanation, not hidden. The last line reads `UNEXPLAINED FAILURES: 0`, or names each unexpected failure.
+For each bundle, `verify_all.py` checks the OMEGA seal's Ed25519 signature, recomputes the Merkle root inside that seal, hashes every file, compares all names and bytes with a signed content ledger, and runs the bundle's own verifier on a clean copy. Exit code 0 means every bundle passed; 1 means a check failed; 2 means something was not checked.
+
+**Our own full run: 34 of 38 PASS, 1 FAIL, 0 PARTIAL, 1 UNSUPPORTED, 2 BLOCKED** (`REFERENCE_RESULTS.json`).
+
+| Not a PASS | State | Why |
+|---|---|---|
+| `ksr25l-long-horizon-memory-rsi-2026-12-02` | BLOCKED | python_package_missing:scipy |
+| `ksr25m-memory-retention-rsi-2026-12-02` | BLOCKED | python_package_missing:scipy |
+| `ksr5b-self-written-witnesses-2026-12-01` | FAIL | verifier_exit_1 |
+| `ksr7-open-ended-rsi-ascent-2026-12-01` | UNSUPPORTED | no_verifier |
+
+PASS means the published records are intact and internally consistent. It does not re-run the experiments and is not a third-party review: the seals, ledger, verifiers and this script all come from CAIN-42.
+
+**Correction, 2026-12-07:** kit 1 counted skipped verifiers as passes, did not check seal signatures and did not fail on a root mismatch. Kit 2 fixes this. The earlier results are superseded.
 
 | Bundle | OMEGA seal | Sealed |
 |---|---|---|
